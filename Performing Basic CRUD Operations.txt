@@ -1,0 +1,98 @@
+Performing Basic CRUD Operations
+🔹 Inserting Records into the Database (Create)
+Example:
+
+csharp
+var student = new Student { Name = "Alice", Grade = 90 };
+await context.Students.AddAsync(student);
+await context.SaveChangesAsync();
+Explanation:
+
+A new Student object is created in memory.
+
+AddAsync tells EF Core to track this object as a new row to be inserted.
+
+SaveChangesAsync generates and executes an INSERT SQL statement:
+
+sql
+INSERT INTO Students (Name, Grade) VALUES ('Alice', 90);
+🔹 Retrieving Data (Read)
+Example:
+
+csharp
+var student = await context.Students.FindAsync(1);
+var topStudents = await context.Students
+                               .Where(s => s.Grade > 85)
+                               .ToListAsync();
+Explanation:
+
+FindAsync(1) retrieves the student with primary key Id = 1. EF Core translates this into:
+
+sql
+SELECT * FROM Students WHERE Id = 1;
+The LINQ query with Where fetches all students with grades above 85. EF Core translates it into:
+
+sql
+SELECT * FROM Students WHERE Grade > 85;
+ToListAsync() executes the query and returns the results as a list of Student objects.
+
+🔹 Updating Records (Update)
+Example:
+
+csharp
+var student = await context.Students.FirstOrDefaultAsync(s => s.Id == 1);
+student.Grade = 95;
+await context.SaveChangesAsync();
+Explanation:
+
+EF Core fetches the student with Id = 1.
+
+The Grade property is modified in memory.
+
+When SaveChangesAsync is called, EF Core detects the change and generates:
+
+sql
+UPDATE Students SET Grade = 95 WHERE Id = 1;
+EF Core’s change tracking mechanism automatically knows which properties were modified.
+
+🔹 Deleting Records (Delete)
+Example:
+
+csharp
+var student = await context.Students.FirstOrDefaultAsync(s => s.Id == 1);
+context.Students.Remove(student);
+await context.SaveChangesAsync();
+Explanation:
+
+EF Core retrieves the student with Id = 1.
+
+Remove marks the entity for deletion.
+
+SaveChangesAsync generates:
+
+sql
+DELETE FROM Students WHERE Id = 1;
+Alternative (DeleteRange):
+
+csharp
+var lowPerformers = context.Students.Where(s => s.Grade < 50);
+context.Students.RemoveRange(lowPerformers);
+await context.SaveChangesAsync();
+Explanation:
+
+RemoveRange deletes multiple records in one go.
+
+EF Core generates multiple DELETE statements or optimizes into a batch delete depending on the provider.
+
+✅ Summary for Topic 4:
+CRUD operations in EF Core are straightforward:
+
+Create with AddAsync + SaveChangesAsync
+
+Read with LINQ queries (Find, Where, ToListAsync)
+
+Update by modifying tracked entities and saving changes
+
+Delete with Remove or RemoveRange
+
+EF Core handles SQL generation behind the scenes, so you work with objects instead of writing raw SQL.

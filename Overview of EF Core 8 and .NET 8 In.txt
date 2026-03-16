@@ -1,0 +1,73 @@
+Overview of EF Core 8 and .NET 8 Integration
+🔹 What is ORM (Object-Relational Mapping)?
+Definition: ORM is a technique that allows developers to interact with a database using objects instead of writing raw SQL queries.
+
+Purpose: It bridges the gap between object-oriented programming (C# classes) and relational databases (tables, rows).
+
+Example:
+
+csharp
+// Without ORM (Raw SQL)
+SELECT * FROM Students WHERE Id = 1;
+
+// With ORM (EF Core)
+var student = await context.Students.FindAsync(1);
+Here, EF Core translates the LINQ query into SQL under the hood.
+
+🔹 EF Core vs EF Framework: Key Differences
+Feature	EF Framework (Classic)	EF Core
+Platform	Windows-only (.NET Framework)	Cross-platform (.NET 5/6/7/8)
+Performance	Slower, heavier	Lightweight, faster
+Features	Mature, but limited modern features	Actively developed, supports modern DBs
+LINQ Support	Basic	Advanced LINQ with async support
+Database Providers	Mostly SQL Server	SQL Server, SQLite, PostgreSQL, MySQL, Cosmos DB, etc.
+Example:
+EF Core allows you to run on Linux, macOS, and Windows, making it ideal for cloud-native applications.
+
+🔹 New Features in EF Core 8
+EF Core 8 introduces several improvements over EF Core 7:
+
+Improved Performance
+
+Faster query translation and execution.
+
+Example: Compiled queries reduce overhead.
+
+csharp
+var compiledQuery = EF.CompileQuery(
+    (MyDbContext ctx, int id) => ctx.Students.FirstOrDefault(s => s.Id == id)
+);
+var student = compiledQuery(context, 1);
+JSON Column Mapping
+
+EF Core 8 supports mapping JSON columns directly to C# objects.
+
+Example:
+
+csharp
+public class Student
+{
+    public int Id { get; set; }
+    public Address Address { get; set; } // Stored as JSON in DB
+}
+Improved Bulk Operations
+
+Batch updates and deletes are more efficient.
+
+Example:
+
+csharp
+await context.Students.Where(s => s.Grade < 50)
+                      .ExecuteDeleteAsync();
+Better Interoperability with .NET 8
+
+Seamless integration with minimal APIs and ASP.NET Core 8.
+
+Example: EF Core can be registered easily in a minimal API project:
+
+csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<MyDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+✅ Summary for Topic 1:
+EF Core 8 is a modern, cross-platform ORM that integrates tightly with .NET 8. It simplifies database operations, improves performance, and introduces advanced features like JSON mapping and bulk operations. Compared to the older EF Framework, it’s faster, more flexible, and ideal for cloud-native applications.

@@ -1,0 +1,102 @@
+EF Core Migrations and Database Updates
+🔹 Adding Migrations
+A migration is a snapshot of your model that EF Core uses to generate SQL for schema changes.
+
+Example:
+
+bash
+dotnet ef migrations add InitialCreate
+Explanation:
+
+This command creates a migration file named InitialCreate.
+
+The file contains C# code that represents SQL operations (like CREATE TABLE).
+
+EF Core uses this file to know how to build or update the database schema.
+
+🔹 Updating the Database
+Once you have a migration, you apply it to the database.
+
+Example:
+
+bash
+dotnet ef database update
+Explanation:
+
+EF Core reads the migration file and executes the SQL commands against the database.
+
+If InitialCreate defines tables for Students and Courses, EF Core will generate:
+
+sql
+CREATE TABLE Students (...);
+CREATE TABLE Courses (...);
+🔹 Removing and Updating Migrations
+If you make a mistake, you can remove the last migration.
+
+Example:
+
+bash
+dotnet ef migrations remove
+Explanation:
+
+Deletes the last migration file before it’s applied.
+
+Useful if you added a migration but realized your model wasn’t ready.
+
+To update schema after changing models:
+
+bash
+dotnet ef migrations add AddBirthDateToStudent
+dotnet ef database update
+Explanation:
+
+First command creates a migration that adds a new column (BirthDate) to the Students table.
+
+Second command applies it to the database:
+
+sql
+ALTER TABLE Students ADD BirthDate DATETIME;
+🔹 Seeding Data During Migrations
+You can insert initial data into the database when applying migrations.
+
+Example:
+
+csharp
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.Entity<Student>().HasData(
+        new Student { Id = 1, Name = "Alice", Grade = 90 },
+        new Student { Id = 2, Name = "Bob", Grade = 80 }
+    );
+}
+Explanation:
+
+HasData tells EF Core to insert these records when the migration is applied.
+
+EF Core generates SQL like:
+
+sql
+INSERT INTO Students (Id, Name, Grade) VALUES (1, 'Alice', 90);
+INSERT INTO Students (Id, Name, Grade) VALUES (2, 'Bob', 80);
+🔹 Managing Database Schema Changes
+As your application evolves, you’ll add new tables, modify columns, or change relationships.
+
+EF Core migrations keep track of these changes incrementally.
+
+Example Workflow:
+
+Add a new property Email to Student.
+
+Run dotnet ef migrations add AddEmailToStudent.
+
+Run dotnet ef database update.
+
+EF Core generates:
+
+sql
+ALTER TABLE Students ADD Email NVARCHAR(MAX);
+Explanation:
+This way, you don’t need to manually write SQL for schema changes — EF Core handles it based on your C# model changes.
+
+✅ Summary for Topic 6:
+Migrations in EF Core let you evolve your database schema alongside your code. You can add, remove, and update migrations, seed initial data, and apply schema changes automatically. This makes database management seamless and keeps your application in sync with its data model.

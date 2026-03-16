@@ -1,0 +1,110 @@
+Handling Relationships and Data Loading
+🔹 Eager Loading
+Definition: Loads related data at the same time as the main entity, using Include.
+
+Example:
+
+csharp
+var student = await context.Students
+                           .Include(s => s.Courses)
+                           .FirstOrDefaultAsync(s => s.Id == 1);
+Explanation:
+
+EF Core generates a SQL join to fetch both the student and their courses in one query:
+
+sql
+SELECT s.*, c.* 
+FROM Students s
+LEFT JOIN Courses c ON s.Id = c.StudentId
+WHERE s.Id = 1;
+This avoids multiple round-trips to the database.
+
+🔹 Lazy Loading
+Definition: Related data is loaded only when you access the navigation property.
+
+Setup: Requires installing Microsoft.EntityFrameworkCore.Proxies and enabling lazy loading.
+
+Example:
+
+csharp
+var student = await context.Students.FirstOrDefaultAsync(s => s.Id == 1);
+var courses = student.Courses; // Triggers a separate query
+Explanation:
+
+The first query fetches only the student.
+
+When you access student.Courses, EF Core automatically issues another query:
+
+sql
+SELECT * FROM Courses WHERE StudentId = 1;
+Useful when you don’t always need related data, but can lead to multiple queries (N+1 problem).
+
+🔹 Explicit Loading
+Definition: You manually load related data when needed.
+
+Example:
+
+csharp
+var student = await context.Students.FirstOrDefaultAsync(s => s.Id == 1);
+await context.Entry(student).Collection(s => s.Courses).LoadAsync();
+Explanation:
+
+First query fetches the student.
+
+Second query explicitly loads the related courses.
+
+Gives you fine-grained control over when related data is fetched.
+
+🔹 Configuring Relationships
+EF Core supports one-to-one, one-to-many, and many-to-many relationships.
+
+One-to-One Example:
+
+csharp
+public class StudentProfile
+{
+    public int Id { get; set; }
+    public string Address { get; set; }
+    public Student Student { get; set; }
+}
+
+modelBuilder.Entity<Student>()
+    .HasOne(s => s.Profile)
+    .WithOne(p => p.Student)
+    .HasForeignKey<StudentProfile>(p => p.Id);
+Explanation:
+Each student has exactly one profile, and each profile belongs to one student.
+
+Many-to-Many Example:
+
+csharp
+public class Student
+{
+    public ICollection<Course> Courses { get; set; }
+}
+
+public class Course
+{
+    public ICollection<Student> Students { get; set; }
+}
+Explanation:
+EF Core automatically creates a join table StudentCourse to manage the many-to-many relationship.
+
+🔹 Navigating Circular References
+Circular references occur when entities reference each other, which can cause issues in serialization (e.g., JSON).
+
+Solution: Use DTOs or configure JSON serialization to ignore cycles.
+
+Example:
+
+csharp
+var options = new JsonSerializerOptions
+{
+    ReferenceHandler = ReferenceHandler.IgnoreCycles
+};
+Explanation:
+
+This prevents infinite loops when serializing entities with circular references (like Student -> Course -> Student).
+
+✅ Summary for Topic 7:
+EF Core provides multiple strategies for loading related data: eager (load everything upfront), lazy (load when accessed), and explicit (load on demand). Relationships can be configured as one-to-one, one-to-many, or many-to-many, and EF Core automatically manages foreign keys and join tables. Care must be taken with circular references, especially when serializing data.

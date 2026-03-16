@@ -1,0 +1,84 @@
+LINQ Queries in EF Core 8
+🔹 Writing Queries Using Where, Select, and OrderBy
+Example:
+
+csharp
+var topStudents = await context.Students
+                               .Where(s => s.Grade > 85)
+                               .OrderByDescending(s => s.Grade)
+                               .Select(s => new { s.Name, s.Grade })
+                               .ToListAsync();
+Explanation:
+
+Where(s => s.Grade > 85) filters students with grades above 85.
+
+OrderByDescending(s => s.Grade) sorts them from highest to lowest grade.
+
+Select(s => new { s.Name, s.Grade }) projects only the Name and Grade properties into an anonymous object.
+
+EF Core translates this into SQL:
+
+sql
+SELECT Name, Grade 
+FROM Students 
+WHERE Grade > 85 
+ORDER BY Grade DESC;
+🔹 Projection into DTOs (Data Transfer Objects)
+DTOs are lightweight classes used to transfer data without exposing the full entity.
+
+Example:
+
+csharp
+public class StudentDTO
+{
+    public string Name { get; set; }
+    public int Grade { get; set; }
+}
+
+var studentDtos = await context.Students
+                               .Select(s => new StudentDTO { Name = s.Name, Grade = s.Grade })
+                               .ToListAsync();
+Explanation:
+
+Instead of returning full Student entities (which may include navigation properties and tracking overhead), we project into StudentDTO.
+
+This improves performance and reduces unnecessary data transfer.
+
+SQL generated is similar to the previous example, but EF Core maps results directly into StudentDTO.
+
+🔹 Filtering and Aggregating Data
+Example:
+
+csharp
+var averageGrade = await context.Students.AverageAsync(s => s.Grade);
+var countHighPerformers = await context.Students.CountAsync(s => s.Grade > 90);
+Explanation:
+
+AverageAsync(s => s.Grade) calculates the average grade of all students.
+
+CountAsync(s => s.Grade > 90) counts how many students scored above 90.
+
+EF Core generates SQL aggregate queries:
+
+sql
+SELECT AVG(Grade) FROM Students;
+SELECT COUNT(*) FROM Students WHERE Grade > 90;
+🔹 Asynchronous Queries with ToListAsync()
+Example:
+
+csharp
+var students = await context.Students.ToListAsync();
+Explanation:
+
+ToListAsync() executes the query asynchronously, preventing blocking of the main thread.
+
+This is crucial in web applications where blocking can reduce scalability.
+
+EF Core generates:
+
+sql
+SELECT * FROM Students;
+The results are returned as a List<Student>.
+
+✅ Summary for Topic 5:
+LINQ in EF Core 8 allows you to query data using C# syntax that EF Core translates into SQL. You can filter (Where), sort (OrderBy), project into DTOs (Select), perform aggregations (Average, Count), and execute queries asynchronously (ToListAsync). This makes querying expressive, efficient, and safe without writing raw SQL.

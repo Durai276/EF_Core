@@ -1,0 +1,104 @@
+Creating a Simple Database Model
+🔹 Defining Entities and Relationships
+An entity is a C# class that represents a table in the database.
+
+Relationships (one-to-one, one-to-many, many-to-many) are represented using navigation properties.
+
+Example:
+
+csharp
+public class Student
+{
+    public int Id { get; set; }          // Primary Key
+    public string Name { get; set; }
+    public int Grade { get; set; }
+
+    // Navigation property (one-to-many relationship)
+    public ICollection<Course> Courses { get; set; }
+}
+
+public class Course
+{
+    public int Id { get; set; }          // Primary Key
+    public string Title { get; set; }
+
+    // Foreign Key
+    public int StudentId { get; set; }
+
+    // Navigation property
+    public Student Student { get; set; }
+}
+Explanation:
+
+Student and Course are entities. EF Core will create tables named Students and Courses.
+
+Id is automatically recognized as the primary key.
+
+StudentId in Course is a foreign key linking each course to a student.
+
+ICollection<Course> in Student means one student can have many courses (one-to-many relationship).
+
+🔹 Primary Keys
+EF Core automatically treats a property named Id or <EntityName>Id as the primary key.
+
+You can also configure keys explicitly:
+
+csharp
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.Entity<Student>()
+        .HasKey(s => s.Id);
+}
+Explanation:
+This ensures EF Core knows which property uniquely identifies each record in the table.
+
+🔹 Foreign Keys and Navigation Properties
+Foreign keys establish relationships between tables.
+
+Navigation properties allow you to traverse those relationships in code.
+
+Example:
+
+csharp
+var student = await context.Students
+                           .Include(s => s.Courses)
+                           .FirstOrDefaultAsync(s => s.Id == 1);
+Explanation:
+
+This query fetches a student with Id = 1 and also loads their related courses.
+
+Include(s => s.Courses) tells EF Core to perform a SQL join so you don’t need separate queries.
+
+🔹 Code-First Approach Overview
+In EF Core, you define your models in code first, then generate the database schema using migrations.
+
+Workflow:
+
+Define entity classes (Student, Course).
+
+Configure relationships in DbContext.
+
+Run dotnet ef migrations add InitialCreate.
+
+Run dotnet ef database update.
+
+Example Migration Output (simplified):
+
+sql
+CREATE TABLE Students (
+    Id INT PRIMARY KEY,
+    Name NVARCHAR(MAX),
+    Grade INT
+);
+
+CREATE TABLE Courses (
+    Id INT PRIMARY KEY,
+    Title NVARCHAR(MAX),
+    StudentId INT,
+    FOREIGN KEY (StudentId) REFERENCES Students(Id)
+);
+Explanation:
+EF Core translates your C# classes into SQL schema. You don’t manually write SQL — EF Core does it for you.
+
+✅ Summary for Topic 3:
+Creating a database model in EF Core involves defining entities (classes), setting up primary and foreign keys, and using navigation properties to represent relationships. With the code-first approach, your C# classes drive the database schema, and EF Core handles the SQL generation. This makes it easy to evolve your database alongside your application code.

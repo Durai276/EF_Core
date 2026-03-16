@@ -1,0 +1,88 @@
+Setting up EF Core in a .NET 8 Project
+🔹 Installing EF Core Packages via NuGet
+EF Core is distributed as NuGet packages. You need to install the right provider package depending on your database (SQL Server, SQLite, PostgreSQL, etc.).
+
+Example (SQL Server):
+
+bash
+dotnet add package Microsoft.EntityFrameworkCore.SqlServer
+dotnet add package Microsoft.EntityFrameworkCore.Tools
+Explanation:
+
+The first command installs the SQL Server provider so EF Core can talk to SQL Server.
+
+The second command installs tools for migrations and database updates.
+
+🔹 Configuring DbContext
+DbContext is the central class in EF Core that manages database connections and operations.
+
+Example:
+
+csharp
+public class SchoolContext : DbContext
+{
+    public DbSet<Student> Students { get; set; }
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        optionsBuilder.UseSqlServer("Server=.;Database=SchoolDB;Trusted_Connection=True;");
+    }
+}
+Explanation:
+
+DbSet<Student> represents a table in the database.
+
+OnConfiguring tells EF Core to use SQL Server with the given connection string.
+
+When you query Students, EF Core translates it into SQL queries against the SchoolDB database.
+
+🔹 Connecting to SQL Server
+EF Core needs a connection string to know which database to connect to.
+
+Example (appsettings.json):
+
+json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=.;Database=SchoolDB;Trusted_Connection=True;"
+  }
+}
+Explanation:
+
+This defines a named connection string (DefaultConnection).
+
+You can inject it into DbContext using dependency injection in a .NET 8 project.
+
+🔹 Basic EF Core CLI Commands
+EF Core provides a command-line interface (CLI) for managing migrations and databases.
+
+Add Migration
+
+bash
+dotnet ef migrations add InitialCreate
+Explanation:
+
+Creates a migration file that contains SQL instructions to build the database schema based on your models.
+
+InitialCreate is just a name for the migration.
+
+Update Database
+
+bash
+dotnet ef database update
+Explanation:
+
+Applies the migration to the actual database.
+
+EF Core generates SQL commands and executes them to create tables.
+
+Remove Migration
+
+bash
+dotnet ef migrations remove
+Explanation:
+
+Deletes the last migration if you made a mistake before applying it.
+
+✅ Summary for Topic 2:
+Setting up EF Core in a .NET 8 project involves installing the right NuGet packages, configuring DbContext to connect to your database, defining connection strings, and using CLI commands to manage migrations and schema updates. The examples show how EF Core translates your C# models into SQL tables and keeps your database schema in sync with your code.

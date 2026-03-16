@@ -1,0 +1,98 @@
+Query Caching and Tracking Behavior (AsNoTracking)
+By default, EF Core tracks changes to entities, which adds overhead.
+
+Use AsNoTracking when you only need to read data without updating it.
+
+Example:
+
+csharp
+var students = await context.Students
+                            .AsNoTracking()
+                            .Where(s => s.Grade > 85)
+                            .ToListAsync();
+Explanation:
+
+EF Core fetches the students but does not track them in memory.
+
+This reduces memory usage and speeds up queries.
+
+SQL generated is the same, but EF Core skips change tracking.
+
+🔹 Batch Processing and Bulk Operations
+Instead of looping through entities and saving changes one by one, use batch operations.
+
+Example:
+
+csharp
+await context.Students.Where(s => s.Grade < 50)
+                      .ExecuteDeleteAsync();
+Explanation:
+
+Deletes all students with grades below 50 in a single SQL command:
+
+sql
+DELETE FROM Students WHERE Grade < 50;
+Much faster than fetching each student and calling Remove.
+
+🔹 Handling Concurrency with RowVersion Columns
+Concurrency issues occur when multiple users update the same record at once.
+
+EF Core supports optimistic concurrency using a RowVersion column.
+
+Example:
+
+csharp
+public class Student
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public int Grade { get; set; }
+    public byte[] RowVersion { get; set; } // Concurrency token
+}
+
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.Entity<Student>()
+        .Property(s => s.RowVersion)
+        .IsRowVersion();
+}
+Explanation:
+
+EF Core includes RowVersion in the WHERE clause during updates:
+
+sql
+UPDATE Students SET Grade = 95 
+WHERE Id = 1 AND RowVersion = @originalRowVersion;
+If another user has already updated the record, the RowVersion won’t match, and EF Core throws a concurrency exception.
+
+🔹 Using Compiled Queries for Performance Boost
+Compiled queries cache the query plan, avoiding repeated translation overhead.
+
+Example:
+
+csharp
+static readonly Func<SchoolContext, int, Student> getStudentById =
+    EF.CompileQuery((SchoolContext ctx, int id) =>
+        ctx.Students.FirstOrDefault(s => s.Id == id));
+
+var student = getStudentById(context, 1);
+Explanation:
+
+The query is compiled once and reused.
+
+Faster than dynamically translating the LINQ query every time.
+
+Useful for queries that run frequently.
+
+✅ Summary for Topic 8:
+EF Core 8 offers several performance optimizations:
+
+Use AsNoTracking for read-only queries.
+
+Perform batch operations with ExecuteDeleteAsync and ExecuteUpdateAsync.
+
+Handle concurrency with RowVersion columns.
+
+Speed up frequent queries with compiled queries.
+
+Together, these practices make EF Core applications more efficient, scalable, and reliable.
